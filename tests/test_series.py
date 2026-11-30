@@ -29,3 +29,25 @@ def test_different_game_probabilities():
 def test_invalid_schedule(schedule):
     with pytest.raises(ValueError):
         forecast_series(schedule)
+
+
+def test_live_series_uses_remaining_schedule_and_total_lengths():
+    # Up 1-0: clinch in two with 0.6, or play a decider with 0.4.
+    result = forecast_series([0.0, 0.6, 0.25], wins=1)
+    assert result["win_probability"] == pytest.approx(0.7)
+    assert result["length_probabilities"] == pytest.approx({2: 0.6, 3: 0.4})
+    assert result["expected_games"] == pytest.approx(2.4)
+    assert forecast_series([1, 1, 0.25], wins=1, losses=1)["win_probability"] == 0.25
+
+
+@pytest.mark.parametrize("wins, losses, probability", [(4, 2, 1.0), (2, 4, 0.0)])
+def test_clinched_series_has_known_result(wins, losses, probability):
+    result = forecast_series([0.5] * 7, wins=wins, losses=losses)
+    assert result == {"win_probability": probability, "expected_games": 6.0,
+                      "length_probabilities": {4: 0.0, 5: 0.0, 6: 1.0, 7: 0.0}}
+
+
+@pytest.mark.parametrize("wins, losses", [(-1, 0), (0, 3), (2, 2), (1.0, 0), (True, 0)])
+def test_impossible_or_noninteger_series_score(wins, losses):
+    with pytest.raises(ValueError):
+        forecast_series([0.5] * 3, wins=wins, losses=losses)

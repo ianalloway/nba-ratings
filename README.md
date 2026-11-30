@@ -128,6 +128,11 @@ print(series["win_probability"], series["expected_games"])
 print(series["length_probabilities"][7])  # chance the series reaches game seven
 ```
 
+To update a series in progress, supply the current score and the full schedule.
+For example, `forecast_series([0.5] * 7, wins=3, losses=2)` gives the leading
+team a 75% chance to advance. Lengths include the five games already played.
+A clinched series returns its known winner and final length.
+
 The calculation assumes independent games and ends each path when either team clinches.
 
 ### Rolling CLV
