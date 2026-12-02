@@ -34,15 +34,13 @@ Pairs well with [`nba-clv-dashboard`](https://github.com/ianalloway/nba-clv-dash
 ## Install
 
 ```bash
-pip install nba-edge  # Published registry version (currently 0.1.0)
-
-# To use the v0.3.0 examples while the PyPI release is pending:
-pip install "nba-edge @ git+https://github.com/ianalloway/nba-ratings.git@v0.3.0"
+python -m pip install nba-edge
 ```
 
-Package page: [pypi.org/project/nba-edge/](https://pypi.org/project/nba-edge/).
-The examples below use features introduced in v0.3.0. Once that version appears
-on PyPI, you can install it with `pip install "nba-edge>=0.3.0,<0.4"`.
+The [0.3.0 release on PyPI](https://pypi.org/project/nba-edge/0.3.0/) supports
+Python 3.10 and newer. To reproduce the examples below using that release,
+run `python -m pip install "nba-edge==0.3.0"`. For Brier skill scores and
+playoff series forecasts, see [Development examples](#development-examples).
 
 The library has **zero runtime dependencies** (see `pyproject.toml`). The
 root-level `requirements.txt` is unrelated to the library — it only exists so
@@ -69,7 +67,6 @@ from nba_edge import (
     clv_edge,
     rolling_clv,
     brier_score,
-    brier_skill_score,
     calibration_curve,
     log_loss,
 )
@@ -101,39 +98,9 @@ clv = rolling_clv([-110, -105, +140], [-115, -100, +130], window=2)
 predictions = [0.75, 0.40, 0.65]
 outcomes = [1.0, 0.0, 1.0]
 bs = brier_score(predictions, outcomes)
-skill = brier_skill_score(predictions, outcomes, reference=0.5)
 ll = log_loss(predictions, outcomes)
 curve = calibration_curve(predictions, outcomes, bins=10)
 ```
-
-The Brier skill score measures the reduction in mean squared error relative to a
-reference forecast. A value of `0.54` means the model reduced the error by 54%.
-Pass a single baseline probability or a sequence of reference probabilities in
-the same order as the games.
-
-Calibration bins include their lower boundary and exclude their upper boundary:
-with 10 bins, a prediction of `0.6` belongs in `[0.6, 0.7)`. A prediction of `1.0`
-belongs in the final bin. Empty bins are omitted from the returned records.
-
-### Playoff series forecasts
-
-Pass one team's win probabilities in schedule order, including every possible game.
-For a best-of-seven series using a 2–2–1–1–1 home schedule:
-
-```python
-from nba_edge import forecast_series
-
-series = forecast_series([0.62, 0.62, 0.48, 0.48, 0.62, 0.48, 0.62])
-print(series["win_probability"], series["expected_games"])
-print(series["length_probabilities"][7])  # chance the series reaches game seven
-```
-
-To update a series in progress, supply the current score and the full schedule.
-For example, `forecast_series([0.5] * 7, wins=3, losses=2)` gives the leading
-team a 75% chance to advance. Lengths include the five games already played.
-A clinched series returns its known winner and final length.
-
-The calculation assumes independent games and ends each path when either team clinches.
 
 ### Rolling CLV
 
@@ -224,15 +191,13 @@ away_sked[0]["arena_lon"] = -73.9934
 home_fatigue = compute_fatigue_features(home_sked)[-1]
 away_fatigue = compute_fatigue_features(away_sked)[-1]
 
-adj = rest_spread_adjustment(home_fatigue, away_fatigue)
-# Or override a single coefficient:
-adj = rest_spread_adjustment(
-    home_fatigue, away_fatigue, coeffs={**DEFAULT_REST_COEFFS, "back_to_back": 2.0}
-)
+# Override a single coefficient for both calculations.
+coeffs = {**DEFAULT_REST_COEFFS, "back_to_back": 2.0}
+adj = rest_spread_adjustment(home_fatigue, away_fatigue, coeffs=coeffs)
 
 # Elo-only (default) vs Elo + rest
 elo_only = expected_margin(rating_diff=80)  # rest_points defaults to 0
-with_rest = expected_margin_with_rest(80, home_fatigue, away_fatigue)
+with_rest = expected_margin_with_rest(80, home_fatigue, away_fatigue, rest_coeffs=coeffs)
 assert with_rest == expected_margin(80, rest_points=adj)
 ```
 
@@ -240,6 +205,55 @@ Feature conventions: season opener → `days_rest is None` (treated as fully
 rested); neutral sites continue a road trip (only `home` resets it); travel
 miles come from an explicit `travel_miles` field or haversine between consecutive
 `arena_lat` / `arena_lon` values.
+
+## Development examples
+
+These examples use APIs added to `main` after the 0.3.0 release. Install the
+checkout in your Python environment:
+
+```bash
+git clone https://github.com/ianalloway/nba-ratings.git
+cd nba-ratings
+python -m pip install -e .
+```
+
+### Brier skill score
+
+```python
+from nba_edge import brier_skill_score
+
+skill = brier_skill_score([0.75, 0.40, 0.65], [1.0, 0.0, 1.0], reference=0.5)
+```
+
+The Brier skill score measures the reduction in mean squared error relative to a
+reference forecast. A value of `0.54` means the model reduced the error by 54%.
+Pass a single baseline probability or a sequence of reference probabilities in
+the same order as the games.
+
+The checkout also fixes calibration bin boundaries. With ten bins, it assigns
+a prediction of `0.6` to `[0.6, 0.7)`. PyPI 0.3.0 puts that value in the
+preceding bin due to floating-point rounding. Both versions put `1.0` in the
+final bin and omit empty bins.
+
+### Playoff series forecasts
+
+Pass one team's win probabilities in schedule order, including every possible game.
+For a best-of-seven series using a 2–2–1–1–1 home schedule:
+
+```python
+from nba_edge import forecast_series
+
+series = forecast_series([0.62, 0.62, 0.48, 0.48, 0.62, 0.48, 0.62])
+print(series["win_probability"], series["expected_games"])
+print(series["length_probabilities"][7])  # chance the series reaches game seven
+```
+
+To update a series in progress, supply the current score and the full schedule.
+For example, `forecast_series([0.5] * 7, wins=3, losses=2)` gives the leading
+team a 75% chance to advance. Lengths include the five games already played.
+A clinched series returns its known winner and final length.
+
+The calculation assumes independent games and ends each path when either team clinches.
 
 ## Publish
 
@@ -252,6 +266,10 @@ GitHub uses the workflow and source from the tagged commit. For tags that includ
 the current workflow, the build checks the wheel version against the tag, the
 upload job alone can request a publishing token, and a clean install and file
 digest checks verify the result on PyPI.
+
+If PyPI reports `invalid-publisher`, check the GitHub owner, repository,
+workflow and environment in the project's *Publishing* settings against the
+values above, then retry the release tag.
 
 ## Non-goals
 
