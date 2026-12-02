@@ -246,8 +246,12 @@ miles come from an explicit `travel_miles` field or haversine between consecutiv
 GitHub releases publish through [`.github/workflows/publish.yml`](.github/workflows/publish.yml)
 using PyPI Trusted Publishing. The PyPI publisher must match GitHub owner
 `ianalloway`, repository `nba-ratings`, and workflow filename `publish.yml`.
-If the publisher specifies a GitHub environment, the publish job must use that
-same environment. The workflow verifies a clean PyPI install after upload.
+Leave the publisher's environment field blank. To retry an existing release,
+select its tag in **Run workflow** or run `gh workflow run publish.yml --ref v0.3.0`.
+GitHub uses the workflow and source from the tagged commit. For tags that include
+the current workflow, the build checks the wheel version against the tag, the
+upload job alone can request a publishing token, and a clean install and file
+digest checks verify the result on PyPI.
 
 ## Non-goals
 
