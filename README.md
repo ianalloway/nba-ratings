@@ -9,6 +9,10 @@
 
 Reusable Elo, win-probability, and Kelly-sizing primitives for NBA-style moneylines.
 
+Replay the 2024 NBA Finals to see how each Boston–Dallas result changed the
+next game's Elo forecast. The notebook runs on the published 0.3.0 package.
+[Read the worked example](examples/2024-nba-finals-elo.ipynb) · [Run in Colab](https://colab.research.google.com/github/ianalloway/nba-ratings/blob/main/examples/2024-nba-finals-elo.ipynb)
+
 ## Why This Repo Matters
 
 Installable library layer for the sports ML stack:
