@@ -33,7 +33,8 @@ Pairs well with [`nba-clv-dashboard`](https://github.com/ianalloway/nba-clv-dash
 - Bidirectional odds format conversions (American, Decimal, Implied Probability)
 - Bookmaker vig-removal tools (Proportional and Equal Margin methods) plus `fair_american_odds`
 - Closing-line value helpers (`clv_edge`, `clv_pts`, `rolling_clv`, `clv_book_summary`) for beat-the-close streaks
-- Model evaluation metrics (Brier Score, Log Loss, Calibration Curve)
+- Model evaluation metrics (Brier Score, Brier Skill Score, Log Loss, Calibration Curve)
+- Best-of-seven playoff series forecasts, including updates from a live series score
 
 ## Install
 
@@ -41,10 +42,18 @@ Pairs well with [`nba-clv-dashboard`](https://github.com/ianalloway/nba-clv-dash
 python -m pip install nba-edge
 ```
 
-The [0.3.0 release on PyPI](https://pypi.org/project/nba-edge/0.3.0/) supports
-Python 3.10 and newer. To reproduce the examples below using that release,
-run `python -m pip install "nba-edge==0.3.0"`. For Brier skill scores and
-playoff series forecasts, see [Development examples](#development-examples).
+Requires Python 3.10 or newer. Every example in this README runs against
+`nba-edge` 0.4.0 or newer, and CI executes them on each change
+(`tests/test_readme_examples.py`). `brier_skill_score`, `forecast_series` and
+the calibration boundary fix were added in 0.4.0; the
+[0.3.0 wheel](https://pypi.org/project/nba-edge/0.3.0/) does not include them.
+Until 0.4.0 is on PyPI, install from a checkout:
+
+```bash
+git clone https://github.com/ianalloway/nba-ratings.git
+cd nba-ratings
+python -m pip install -e .
+```
 
 The library has **zero runtime dependencies** (see `pyproject.toml`). The
 root-level `requirements.txt` is unrelated to the library — it only exists so
@@ -210,18 +219,9 @@ rested); neutral sites continue a road trip (only `home` resets it); travel
 miles come from an explicit `travel_miles` field or haversine between consecutive
 `arena_lat` / `arena_lon` values.
 
-## Development examples
-
-These examples use APIs added to `main` after the 0.3.0 release. Install the
-checkout in your Python environment:
-
-```bash
-git clone https://github.com/ianalloway/nba-ratings.git
-cd nba-ratings
-python -m pip install -e .
-```
-
 ### Brier skill score
+
+Added in 0.4.0.
 
 ```python
 from nba_edge import brier_skill_score
@@ -234,12 +234,14 @@ reference forecast. A value of `0.54` means the model reduced the error by 54%.
 Pass a single baseline probability or a sequence of reference probabilities in
 the same order as the games.
 
-The checkout also fixes calibration bin boundaries. With ten bins, it assigns
-a prediction of `0.6` to `[0.6, 0.7)`. PyPI 0.3.0 puts that value in the
+Since 0.4.0, calibration bins respect their boundaries. With ten bins, a
+prediction of `0.6` goes to `[0.6, 0.7)`; 0.3.0 put that value in the
 preceding bin due to floating-point rounding. Both versions put `1.0` in the
 final bin and omit empty bins.
 
 ### Playoff series forecasts
+
+Added in 0.4.0.
 
 Pass one team's win probabilities in schedule order, including every possible game.
 For a best-of-seven series using a 2–2–1–1–1 home schedule:
@@ -265,7 +267,7 @@ GitHub releases publish through [`.github/workflows/publish.yml`](.github/workfl
 using PyPI Trusted Publishing. The PyPI publisher must match GitHub owner
 `ianalloway`, repository `nba-ratings`, and workflow filename `publish.yml`.
 Leave the publisher's environment field blank. To retry an existing release,
-select its tag in **Run workflow** or run `gh workflow run publish.yml --ref v0.3.0`.
+select its tag in **Run workflow** or run `gh workflow run publish.yml --ref v0.4.0`.
 GitHub uses the workflow and source from the tagged commit. For tags that include
 the current workflow, the build checks the wheel version against the tag, the
 upload job alone can request a publishing token, and a clean install and file

@@ -86,4 +86,4 @@ __all__ = [
     "update_elo",
     "update_elo_with_margin",
 ]
-__version__ = "0.3.0"
+__version__ = "0.4.0"
