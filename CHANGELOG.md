@@ -5,6 +5,34 @@ loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.0] - unreleased (tag `v0.4.0` to publish)
+
+Everything below is on `main` but missing from the 0.3.0 wheel on PyPI, so
+`from nba_edge import brier_skill_score, forecast_series` fails after
+`pip install nba-edge` until this version is published.
+
+### Added
+
+- `brier_skill_score(predictions, outcomes, reference)` in `nba_edge.metrics`
+  compares a forecast against a constant or per-game reference.
+- `nba_edge.series`: `forecast_series(...)` and `SeriesForecast` give series
+  win probability, expected length, and length probabilities, including updates
+  from a live series score (`wins=` / `losses=`).
+
+### Fixed
+
+- `calibration_curve` assigns probabilities on a bin boundary (for example
+  `0.6` with ten bins) to the bin that starts there instead of the preceding
+  one.
+
+### Maintenance
+
+- `tests/test_readme_examples.py` runs every Python example in the README and
+  checks every name the README imports is exported, so the docs and the
+  package cannot drift apart again.
+- Publishing only runs for verified release tags and checks the uploaded
+  artifacts with a clean install.
+
 ## [0.3.0] - 2026-09-29
 
 ### Added
